@@ -1,0 +1,1823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevMate AI - Intelligent Coding Assistant</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-cpp.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1400px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 95vh;
+        }
+
+        .header {
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header h1 i {
+            font-size: 32px;
+        }
+
+        .status {
+            background: rgba(255,255,255,0.2);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status.online {
+            color: #4ade80;
+        }
+
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+            padding: 0 20px;
+        }
+
+        .tab {
+            padding: 15px 25px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s;
+        }
+
+        .tab:hover {
+            background: #e9ecef;
+            color: #333;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            background: white;
+        }
+
+        .tab i {
+            margin-right: 8px;
+        }
+
+        .main-content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 300px;
+            background: #f8f9fa;
+            border-right: 1px solid #e9ecef;
+            padding: 20px;
+            overflow-y: auto;
+            transition: all 0.3s;
+        }
+
+        .sidebar.collapsed {
+            width: 60px;
+            padding: 20px 10px;
+        }
+
+        .sidebar.collapsed .sidebar-content {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .sidebar-toggle {
+            position: absolute;
+            top: 10px;
+            right: -15px;
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 10;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .sidebar-content {
+            transition: opacity 0.3s;
+        }
+
+        .workspace {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .tab-content {
+            flex: 1;
+            display: none;
+            flex-direction: column;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        .tab-content.active {
+            display: flex;
+        }
+
+        /* Chat Tab */
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            max-width: 80%;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .user-message {
+            background: #667eea;
+            color: white;
+            margin-left: auto;
+            border-bottom-right-radius: 2px;
+        }
+
+        .ai-message {
+            background: white;
+            border: 1px solid #e9ecef;
+            margin-right: auto;
+            border-bottom-left-radius: 2px;
+        }
+
+        .message-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .user-message .message-header {
+            color: #e0e7ff;
+        }
+
+        .ai-message .message-header {
+            color: #667eea;
+        }
+
+        .message-content {
+            line-height: 1.6;
+        }
+
+        .message-content pre {
+            background: #1a1a1a;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+
+        .message-content code {
+            font-family: 'Courier New', monospace;
+            background: #f1f3f5;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 14px;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        textarea {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 16px;
+            resize: none;
+            height: 60px;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .send-button {
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 15px 25px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .send-button:hover {
+            transform: translateY(-2px);
+        }
+
+        .send-button:active {
+            transform: translateY(0);
+        }
+
+        /* Analysis Tab */
+        .analysis-container {
+            display: flex;
+            flex: 1;
+            gap: 20px;
+            overflow: hidden;
+        }
+
+        .analysis-sidebar {
+            width: 300px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .analysis-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+        }
+
+        .code-editor {
+            flex: 1;
+            background: #1a1a1a;
+            border-radius: 10px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .editor-header {
+            background: #2d2d2d;
+            padding: 10px 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .editor-content {
+            flex: 1;
+            padding: 20px;
+            overflow: auto;
+        }
+
+        #codeInput {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            color: #f8f8f2;
+            border: none;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: none;
+            outline: none;
+        }
+
+        .analysis-results {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .metric-card {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+        }
+
+        .metric-card h4 {
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+
+        .metric-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .issue-item {
+            background: #fff5f5;
+            border-left: 4px solid #f56565;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 4px;
+        }
+
+        .suggestion-item {
+            background: #f0fff4;
+            border-left: 4px solid #48bb78;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 4px;
+        }
+
+        /* Review Tab */
+        .review-container {
+            display: flex;
+            flex: 1;
+            gap: 20px;
+            overflow: hidden;
+        }
+
+        .review-left, .review-right {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .review-section {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .review-section h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .rating {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .rating-badge {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        .rating-excellent {
+            background: #48bb78;
+            color: white;
+        }
+
+        .rating-good {
+            background: #4299e1;
+            color: white;
+        }
+
+        .rating-fair {
+            background: #ed8936;
+            color: white;
+        }
+
+        .rating-poor {
+            background: #f56565;
+            color: white;
+        }
+
+        /* Documentation Tab */
+        .doc-container {
+            display: flex;
+            flex: 1;
+            gap: 20px;
+            overflow: hidden;
+        }
+
+        .doc-preview {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        /* Common Components */
+        .file-upload {
+            background: white;
+            border: 2px dashed #667eea;
+            border-radius: 10px;
+            padding: 25px;
+            text-align: center;
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .file-upload:hover {
+            background: #f0f4ff;
+            border-color: #764ba2;
+        }
+
+        .file-upload i {
+            font-size: 48px;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .session-info {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .language-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .lang-btn {
+            padding: 8px 15px;
+            border: 2px solid #e9ecef;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .lang-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .uploaded-files {
+            margin-top: 20px;
+        }
+
+        .file-item {
+            background: white;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .action-button {
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 20px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: transform 0.2s;
+            margin-top: 10px;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .action-button:hover {
+            transform: translateY(-2px);
+        }
+
+        .action-button.secondary {
+            background: #e9ecef;
+            color: #333;
+        }
+
+        .action-button.success {
+            background: #48bb78;
+        }
+
+        .action-button.warning {
+            background: #ed8936;
+        }
+
+        .action-button.danger {
+            background: #f56565;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        .loading i {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                height: 100vh;
+                border-radius: 0;
+            }
+
+            .main-content {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                max-height: 300px;
+            }
+
+            .analysis-container,
+            .review-container,
+            .doc-container {
+                flex-direction: column;
+            }
+
+            .analysis-sidebar {
+                width: 100%;
+                max-height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-robot"></i> DevMate AI</h1>
+            <div class="status" id="connectionStatus">
+                <i class="fas fa-circle"></i>
+                <span>Checking connection...</span>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" data-tab="chat">
+                <i class="fas fa-comments"></i>
+                <span>Chat</span>
+            </div>
+            <div class="tab" data-tab="analyze">
+                <i class="fas fa-chart-line"></i>
+                <span>Analyze</span>
+            </div>
+            <div class="tab" data-tab="review">
+                <i class="fas fa-search"></i>
+                <span>Review</span>
+            </div>
+            <div class="tab" data-tab="document">
+                <i class="fas fa-file-alt"></i>
+                <span>Document</span>
+            </div>
+            <div class="tab" data-tab="tests">
+                <i class="fas fa-vial"></i>
+                <span>Tests</span>
+            </div>
+            <div class="tab" data-tab="refactor">
+                <i class="fas fa-code-branch"></i>
+                <span>Refactor</span>
+            </div>
+            <div class="tab" data-tab="execute">
+                <i class="fas fa-play"></i>
+                <span>Execute</span>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="sidebar">
+                <div class="sidebar-toggle" id="sidebarToggle">
+                    <i class="fas fa-chevron-left"></i>
+                </div>
+                <div class="sidebar-content">
+                    <div class="file-upload" id="fileUpload">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <h3>Upload Code Files</h3>
+                        <p>Drag & drop or click to upload</p>
+                        <input type="file" id="fileInput" multiple style="display: none;"
+                               accept=".py,.js,.ts,.java,.cpp,.go,.rs,.rb,.kt,.html,.css,.json">
+                    </div>
+
+                    <div class="session-info">
+                        <h4><i class="fas fa-code"></i> Current Session</h4>
+                        <p id="sessionId">Loading...</p>
+                        <p id="fileCount">No files uploaded</p>
+                        <p id="aiStatus">AI: Checking...</p>
+                    </div>
+
+                    <div class="language-selector" id="languageSelector">
+                        <div class="lang-btn active" data-lang="python">Python</div>
+                        <div class="lang-btn" data-lang="javascript">JavaScript</div>
+                        <div class="lang-btn" data-lang="typescript">TypeScript</div>
+                        <div class="lang-btn" data-lang="java">Java</div>
+                        <div class="lang-btn" data-lang="cpp">C++</div>
+                    </div>
+
+                    <div class="uploaded-files" id="uploadedFiles">
+                        <h4><i class="fas fa-file-code"></i> Uploaded Files</h4>
+                        <div id="filesList">
+                            <p class="loading"><i class="fas fa-spinner"></i> No files uploaded</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="workspace">
+                <!-- Chat Tab -->
+                <div class="tab-content active" id="chatTab">
+                    <div class="chat-messages" id="chatMessages">
+                        <div class="message ai-message">
+                            <div class="message-header">
+                                <i class="fas fa-robot"></i>
+                                <span>DevMate AI</span>
+                            </div>
+                            <div class="message-content">
+                                <p>Hello! I'm DevMate AI, your intelligent coding assistant. I can help you with:</p>
+                                <ul>
+                                    <li>Writing and debugging code</li>
+                                    <li>Code analysis and review</li>
+                                    <li>Documentation generation</li>
+                                    <li>Test case creation</li>
+                                    <li>Code refactoring and optimization</li>
+                                    <li>Code execution</li>
+                                </ul>
+                                <p>Upload your code files first for context-aware assistance!</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="input-area">
+                        <textarea
+                            id="messageInput"
+                            placeholder="Ask me anything about coding... (Shift+Enter for new line)"
+                            rows="3"
+                        ></textarea>
+                        <button class="send-button" id="sendButton">
+                            <i class="fas fa-paper-plane"></i>
+                            <span>Send</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Analyze Tab -->
+                <div class="tab-content" id="analyzeTab">
+                    <div class="analysis-container">
+                        <div class="analysis-sidebar">
+                            <h3><i class="fas fa-sliders-h"></i> Analysis Options</h3>
+                            <div class="metric-card">
+                                <h4>Selected File</h4>
+                                <select id="fileSelect" class="action-button secondary" style="width: 100%; padding: 10px; margin-top: 10px;">
+                                    <option value="">Select a file</option>
+                                </select>
+                            </div>
+                            <button class="action-button" id="analyzeButton">
+                                <i class="fas fa-chart-line"></i>
+                                Analyze Code
+                            </button>
+                            <button class="action-button secondary" id="clearAnalysis">
+                                <i class="fas fa-trash"></i>
+                                Clear Results
+                            </button>
+                            <div class="metric-card">
+                                <h4>Quick Stats</h4>
+                                <div id="quickStats">
+                                    <p>Upload files to see statistics</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="analysis-main">
+                            <div class="code-editor">
+                                <div class="editor-header">
+                                    <span id="currentFileName">No file selected</span>
+                                    <div>
+                                        <button class="action-button secondary" style="padding: 5px 10px; font-size: 12px;">
+                                            <i class="fas fa-sync"></i> Refresh
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="editor-content">
+                                    <textarea id="codeInput" placeholder="Or paste code here to analyze..."></textarea>
+                                </div>
+                            </div>
+                            <div class="analysis-results" id="analysisResults">
+                                <h3><i class="fas fa-clipboard-list"></i> Analysis Results</h3>
+                                <p class="loading">Run analysis to see results...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Review Tab -->
+                <div class="tab-content" id="reviewTab">
+                    <div class="review-container">
+                        <div class="review-left">
+                            <div class="review-section">
+                                <h3><i class="fas fa-edit"></i> Code to Review</h3>
+                                <textarea id="reviewCodeInput" placeholder="Paste code to review..." rows="15"
+                                          style="width: 100%; padding: 15px; border: 1px solid #e9ecef; border-radius: 8px; font-family: 'Courier New', monospace;"></textarea>
+                                <div style="display: flex; gap: 10px; margin-top: 15px;">
+                                    <select id="reviewFocus" class="action-button secondary" style="flex: 1; padding: 10px;">
+                                        <option value="all">All Aspects</option>
+                                        <option value="security">Security</option>
+                                        <option value="performance">Performance</option>
+                                        <option value="style">Code Style</option>
+                                    </select>
+                                    <button class="action-button" id="reviewButton">
+                                        <i class="fas fa-search"></i>
+                                        Review Code
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="review-right">
+                            <div class="review-section">
+                                <h3><i class="fas fa-clipboard-check"></i> Review Results</h3>
+                                <div id="reviewResults">
+                                    <p class="loading">Submit code for review...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Documentation Tab -->
+                <div class="tab-content" id="documentTab">
+                    <div class="doc-container">
+                        <div class="review-left">
+                            <div class="review-section">
+                                <h3><i class="fas fa-code"></i> Source Code</h3>
+                                <textarea id="docCodeInput" placeholder="Paste code to document..." rows="15"
+                                          style="width: 100%; padding: 15px; border: 1px solid #e9ecef; border-radius: 8px; font-family: 'Courier New', monospace;"></textarea>
+                                <div style="display: flex; gap: 10px; margin-top: 15px;">
+                                    <select id="docStyle" class="action-button secondary" style="flex: 1; padding: 10px;">
+                                        <option value="detailed">Detailed</option>
+                                        <option value="brief">Brief</option>
+                                        <option value="api">API Reference</option>
+                                    </select>
+                                    <button class="action-button" id="generateDocButton">
+                                        <i class="fas fa-file-alt"></i>
+                                        Generate Docs
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="review-right">
+                            <div class="review-section doc-preview">
+                                <h3><i class="fas fa-book"></i> Generated Documentation</h3>
+                                <div id="docResults">
+                                    <p class="loading">Generate documentation to see results...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tests Tab -->
+                <div class="tab-content" id="testsTab">
+                    <div class="doc-container">
+                        <div class="review-left">
+                            <div class="review-section">
+                                <h3><i class="fas fa-code"></i> Source Code</h3>
+                                <textarea id="testCodeInput" placeholder="Paste code to generate tests..." rows="15"
+                                          style="width: 100%; padding: 15px; border: 1px solid #e9ecef; border-radius: 8px; font-family: 'Courier New', monospace;"></textarea>
+                                <div style="display: flex; gap: 10px; margin-top: 15px;">
+                                    <select id="testFramework" class="action-button secondary" style="flex: 1; padding: 10px;">
+                                        <option value="pytest">pytest (Python)</option>
+                                        <option value="unittest">unittest (Python)</option>
+                                        <option value="jest">Jest (JavaScript)</option>
+                                        <option value="junit">JUnit (Java)</option>
+                                    </select>
+                                    <button class="action-button" id="generateTestsButton">
+                                        <i class="fas fa-vial"></i>
+                                        Generate Tests
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="review-right">
+                            <div class="review-section doc-preview">
+                                <h3><i class="fas fa-vial"></i> Generated Test Cases</h3>
+                                <div id="testResults">
+                                    <p class="loading">Generate tests to see results...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Refactor Tab -->
+                <div class="tab-content" id="refactorTab">
+                    <div class="review-container">
+                        <div class="review-left">
+                            <div class="review-section">
+                                <h3><i class="fas fa-code"></i> Original Code</h3>
+                                <textarea id="refactorCodeInput" placeholder="Paste code to refactor..." rows="15"
+                                          style="width: 100%; padding: 15px; border: 1px solid #e9ecef; border-radius: 8px; font-family: 'Courier New', monospace;"></textarea>
+                                <div style="display: flex; gap: 10px; margin-top: 15px;">
+                                    <select id="refactorGoal" class="action-button secondary" style="flex: 1; padding: 10px;">
+                                        <option value="readability">Readability</option>
+                                        <option value="performance">Performance</option>
+                                        <option value="maintainability">Maintainability</option>
+                                    </select>
+                                    <button class="action-button" id="refactorButton">
+                                        <i class="fas fa-code-branch"></i>
+                                        Refactor Code
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="review-right">
+                            <div class="review-section">
+                                <h3><i class="fas fa-magic"></i> Refactored Code</h3>
+                                <div id="refactorResults">
+                                    <p class="loading">Refactor code to see results...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Execute Tab -->
+                <div class="tab-content" id="executeTab">
+                    <div class="review-container">
+                        <div class="review-left">
+                            <div class="review-section">
+                                <h3><i class="fas fa-code"></i> Code to Execute</h3>
+                                <textarea id="executeCodeInput" placeholder="print('Hello, DevMate!')\n# Write your Python code here..." rows="15"
+                                          style="width: 100%; padding: 15px; border: 1px solid #e9ecef; border-radius: 8px; font-family: 'Courier New', monospace;"></textarea>
+                                <div style="display: flex; gap: 10px; margin-top: 15px;">
+                                    <select id="executeTimeout" class="action-button secondary" style="flex: 1; padding: 10px;">
+                                        <option value="5">5 seconds</option>
+                                        <option value="10" selected>10 seconds</option>
+                                        <option value="30">30 seconds</option>
+                                        <option value="60">60 seconds</option>
+                                    </select>
+                                    <button class="action-button success" id="executeButton">
+                                        <i class="fas fa-play"></i>
+                                        Execute Code
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="review-right">
+                            <div class="review-section">
+                                <h3><i class="fas fa-terminal"></i> Execution Results</h3>
+                                <div id="executeResults" style="font-family: 'Courier New', monospace; white-space: pre-wrap; background: #1a1a1a; color: #f8f8f2; padding: 15px; border-radius: 8px; min-height: 300px;">
+                                    <p class="loading">Output will appear here...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const API_BASE_URL = 'http://localhost:8000';
+        let currentSessionId = null;
+        let currentLanguage = 'python';
+        let uploadedFiles = [];
+        let currentFileIndex = 0;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            generateSessionId();
+            setupEventListeners();
+            checkConnection();
+            updateFileSelect();
+        });
+
+        function generateSessionId() {
+            currentSessionId = 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            document.getElementById('sessionId').textContent = `ID: ${currentSessionId.substring(0, 15)}...`;
+        }
+
+        function setupEventListeners() {
+            // Tab switching
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+                    tab.classList.add('active');
+                    document.getElementById(`${tab.dataset.tab}Tab`).classList.add('active');
+                });
+            });
+
+            // Sidebar toggle
+            document.getElementById('sidebarToggle').addEventListener('click', () => {
+                document.querySelector('.sidebar').classList.toggle('collapsed');
+                const icon = document.querySelector('#sidebarToggle i');
+                icon.classList.toggle('fa-chevron-left');
+                icon.classList.toggle('fa-chevron-right');
+            });
+
+            // Chat functionality
+            document.getElementById('sendButton').addEventListener('click', sendMessage);
+            document.getElementById('messageInput').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+
+            // File upload
+            document.getElementById('fileUpload').addEventListener('click', () => {
+                document.getElementById('fileInput').click();
+            });
+            document.getElementById('fileInput').addEventListener('change', handleFileUpload);
+
+            // Language selection
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentLanguage = btn.dataset.lang;
+                });
+            });
+
+            // Analysis functionality
+            document.getElementById('analyzeButton').addEventListener('click', analyzeCode);
+            document.getElementById('clearAnalysis').addEventListener('click', clearAnalysis);
+            document.getElementById('fileSelect').addEventListener('change', updateCodeEditor);
+
+            // Review functionality
+            document.getElementById('reviewButton').addEventListener('click', reviewCode);
+
+            // Documentation functionality
+            document.getElementById('generateDocButton').addEventListener('click', generateDocumentation);
+
+            // Tests functionality
+            document.getElementById('generateTestsButton').addEventListener('click', generateTests);
+
+            // Refactor functionality
+            document.getElementById('refactorButton').addEventListener('click', refactorCode);
+
+            // Execute functionality
+            document.getElementById('executeButton').addEventListener('click', executeCode);
+        }
+
+        async function checkConnection() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/health`);
+                const data = await response.json();
+
+                const statusElement = document.getElementById('connectionStatus');
+                const aiStatusElement = document.getElementById('aiStatus');
+
+                if (data.status === 'healthy') {
+                    statusElement.innerHTML = '<i class="fas fa-circle online"></i> <span>Backend Connected</span>';
+                    statusElement.classList.add('online');
+
+                    if (data.ai) {
+                        aiStatusElement.textContent = 'AI: ✅ Enabled';
+                        aiStatusElement.style.color = '#48bb78';
+                    } else {
+                        aiStatusElement.textContent = 'AI: ❌ Not Enabled';
+                        aiStatusElement.style.color = '#f56565';
+                    }
+                } else {
+                    statusElement.innerHTML = '<i class="fas fa-circle" style="color: #f56565;"></i> <span>Backend Error</span>';
+                    statusElement.classList.remove('online');
+                }
+            } catch (error) {
+                document.getElementById('connectionStatus').innerHTML =
+                    '<i class="fas fa-circle" style="color: #f56565;"></i> <span>Backend Offline</span>';
+                document.getElementById('aiStatus').textContent = 'AI: ❌ Not Available';
+            }
+        }
+
+        // ====================== CHAT FUNCTIONALITY ======================
+
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+
+            if (!message) return;
+
+            // Clear input
+            input.value = '';
+
+            // Add user message to chat
+            addMessage(message, 'user');
+
+            // Show loading indicator
+            const loadingId = addMessage('Thinking...', 'ai', true);
+
+            try {
+                // Prepare form data
+                const formData = new FormData();
+                formData.append('message', message);
+                formData.append('language', currentLanguage);
+                formData.append('session_id', currentSessionId);
+
+                // Send request to backend
+                const response = await fetch(`${API_BASE_URL}/api/chat`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                // Update the loading message with actual response
+                updateMessage(loadingId, data.response, 'ai');
+
+                // Auto-scroll to bottom
+                scrollChatToBottom();
+
+            } catch (error) {
+                updateMessage(loadingId, `❌ Error: ${error.message}`, 'ai');
+                console.error('Chat error:', error);
+            }
+        }
+
+        // ====================== FILE UPLOAD FUNCTIONALITY ======================
+
+        async function handleFileUpload(event) {
+            const files = event.target.files;
+            if (!files.length) return;
+
+            const formData = new FormData();
+            for (let file of files) {
+                formData.append('files', file);
+            }
+            formData.append('session_id', currentSessionId);
+
+            try {
+                // Show uploading status
+                const statusId = addMessage(`Uploading ${files.length} file(s)...`, 'ai', true);
+
+                const response = await fetch(`${API_BASE_URL}/api/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Upload failed: ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                // Update uploaded files list
+                uploadedFiles = data.uploaded || [];
+                updateFileList();
+                updateFileSelect();
+                updateQuickStats();
+
+                // Update session info
+                document.getElementById('fileCount').textContent =
+                    `${data.total_files || 0} file(s) uploaded`;
+
+                // Update status message
+                const successCount = uploadedFiles.filter(f => f.success).length;
+                updateMessage(statusId,
+                    `✅ Successfully uploaded ${successCount} file(s). I can now help you with context-aware assistance!`,
+                    'ai'
+                );
+
+            } catch (error) {
+                addMessage(`❌ Upload failed: ${error.message}`, 'ai');
+                console.error('Upload error:', error);
+            }
+
+            // Reset file input
+            event.target.value = '';
+        }
+
+        function updateFileList() {
+            const filesList = document.getElementById('filesList');
+            const successfulFiles = uploadedFiles.filter(f => f.success);
+
+            if (successfulFiles.length === 0) {
+                filesList.innerHTML = '<p class="loading"><i class="fas fa-spinner"></i> No files uploaded yet</p>';
+                return;
+            }
+
+            filesList.innerHTML = successfulFiles.map((file, index) => `
+                <div class="file-item" data-index="${index}">
+                    <div>
+                        <strong>${file.filename}</strong>
+                        <div style="font-size: 12px; color: #666;">
+                            ${file.language} • ${file.lines} lines • ${Math.round(file.size/1024)} KB
+                        </div>
+                    </div>
+                    <div>
+                        <i class="fas fa-check-circle" style="color: #48bb78;"></i>
+                        <button class="action-button secondary" style="padding: 2px 8px; margin-left: 5px; font-size: 12px;"
+                                onclick="loadFileForAnalysis(${index})">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateFileSelect() {
+            const fileSelect = document.getElementById('fileSelect');
+            const successfulFiles = uploadedFiles.filter(f => f.success);
+
+            fileSelect.innerHTML = '<option value="">Select a file</option>' +
+                successfulFiles.map((file, index) =>
+                    `<option value="${index}">${file.filename} (${file.language})</option>`
+                ).join('');
+        }
+
+        function updateQuickStats() {
+            const quickStats = document.getElementById('quickStats');
+            const successfulFiles = uploadedFiles.filter(f => f.success);
+
+            if (successfulFiles.length === 0) {
+                quickStats.innerHTML = '<p>Upload files to see statistics</p>';
+                return;
+            }
+
+            const totalLines = successfulFiles.reduce((sum, file) => sum + (file.lines || 0), 0);
+            const totalFunctions = successfulFiles.reduce((sum, file) => sum + (file.functions || 0), 0);
+            const totalClasses = successfulFiles.reduce((sum, file) => sum + (file.classes || 0), 0);
+            const avgComplexity = successfulFiles.reduce((sum, file) => sum + (file.complexity || 0), 0) / successfulFiles.length;
+
+            quickStats.innerHTML = `
+                <p><strong>Files:</strong> ${successfulFiles.length}</p>
+                <p><strong>Total Lines:</strong> ${totalLines}</p>
+                <p><strong>Functions:</strong> ${totalFunctions}</p>
+                <p><strong>Classes:</strong> ${totalClasses}</p>
+                <p><strong>Avg Complexity:</strong> ${avgComplexity.toFixed(1)}</p>
+            `;
+        }
+
+        // ====================== ANALYSIS FUNCTIONALITY ======================
+
+        async function analyzeCode() {
+            const fileIndex = document.getElementById('fileSelect').value;
+            const codeInput = document.getElementById('codeInput').value;
+
+            let sessionId = currentSessionId;
+            let analyzeFileIndex = fileIndex;
+
+            // If no file selected but there's code in the editor, use that
+            if (!fileIndex && codeInput.trim()) {
+                // For now, we'll just show an alert
+                alert('Please select a file from the dropdown or use the chat for code analysis.');
+                return;
+            }
+
+            if (!fileIndex && uploadedFiles.length === 0) {
+                alert('Please upload files first or paste code in the editor.');
+                return;
+            }
+
+            try {
+                showLoading('analysisResults', 'Analyzing code...');
+
+                const formData = new FormData();
+                formData.append('session_id', sessionId);
+                formData.append('file_index', analyzeFileIndex);
+
+                const response = await fetch(`${API_BASE_URL}/api/analyze`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Analysis failed: ${response.status}`);
+                }
+
+                const analysis = await response.json();
+                displayAnalysisResults(analysis);
+
+            } catch (error) {
+                showError('analysisResults', `Analysis failed: ${error.message}`);
+                console.error('Analysis error:', error);
+            }
+        }
+
+        function displayAnalysisResults(analysis) {
+            const resultsDiv = document.getElementById('analysisResults');
+
+            let issuesHTML = '';
+            if (analysis.issues && analysis.issues.length > 0) {
+                issuesHTML = `
+                    <h4><i class="fas fa-exclamation-triangle" style="color: #f56565;"></i> Issues Found</h4>
+                    ${analysis.issues.map(issue => `
+                        <div class="issue-item">
+                            <strong>${issue.type.toUpperCase()} (${issue.severity})</strong><br>
+                            ${issue.message}<br>
+                            <em>${issue.suggestion || ''}</em>
+                        </div>
+                    `).join('')}
+                `;
+            } else {
+                issuesHTML = '<p><i class="fas fa-check-circle" style="color: #48bb78;"></i> No issues found!</p>';
+            }
+
+            let suggestionsHTML = '';
+            if (analysis.suggestions && analysis.suggestions.length > 0) {
+                suggestionsHTML = `
+                    <h4><i class="fas fa-lightbulb" style="color: #ed8936;"></i> Suggestions</h4>
+                    ${analysis.suggestions.map(suggestion => `
+                        <div class="suggestion-item">
+                            ${suggestion}
+                        </div>
+                    `).join('')}
+                `;
+            }
+
+            let metricsHTML = '';
+            if (analysis.metrics) {
+                metricsHTML = `
+                    <h4><i class="fas fa-chart-bar" style="color: #4299e1;"></i> Metrics</h4>
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 15px;">
+                        ${Object.entries(analysis.metrics).map(([key, value]) => `
+                            <div class="metric-card">
+                                <h4>${key.replace('_', ' ').toUpperCase()}</h4>
+                                <div class="metric-value">${typeof value === 'number' ? value.toFixed(2) : value}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            let aiAnalysisHTML = '';
+            if (analysis.ai_analysis) {
+                aiAnalysisHTML = `
+                    <h4><i class="fas fa-robot" style="color: #667eea;"></i> AI Analysis</h4>
+                    <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 15px;">
+                        ${formatMarkdown(analysis.ai_analysis)}
+                    </div>
+                `;
+            }
+
+            resultsDiv.innerHTML = `
+                <h3><i class="fas fa-clipboard-list"></i> Analysis Results for ${analysis.filename}</h3>
+                <div class="metric-card">
+                    <h4>Basic Information</h4>
+                    <p><strong>Language:</strong> ${analysis.language}</p>
+                    <p><strong>Size:</strong> ${analysis.size} characters</p>
+                    <p><strong>Lines:</strong> ${analysis.lines}</p>
+                    <p><strong>Complexity:</strong> ${analysis.complexity}</p>
+                    <p><strong>Functions:</strong> ${analysis.functions}</p>
+                    <p><strong>Classes:</strong> ${analysis.classes}</p>
+                </div>
+                ${metricsHTML}
+                ${issuesHTML}
+                ${suggestionsHTML}
+                ${aiAnalysisHTML}
+            `;
+
+            // Highlight any code blocks
+            resultsDiv.querySelectorAll('pre code').forEach(block => {
+                Prism.highlightElement(block);
+            });
+        }
+
+        function clearAnalysis() {
+            document.getElementById('analysisResults').innerHTML =
+                '<h3><i class="fas fa-clipboard-list"></i> Analysis Results</h3><p class="loading">Run analysis to see results...</p>';
+            document.getElementById('codeInput').value = '';
+            document.getElementById('fileSelect').value = '';
+            document.getElementById('currentFileName').textContent = 'No file selected';
+        }
+
+        function updateCodeEditor() {
+            const fileIndex = document.getElementById('fileSelect').value;
+            if (fileIndex && uploadedFiles[fileIndex]) {
+                const file = uploadedFiles[fileIndex];
+                document.getElementById('codeInput').value = ''; // We don't have full content
+                document.getElementById('currentFileName').textContent = file.filename;
+                currentFileIndex = parseInt(fileIndex);
+            }
+        }
+
+        function loadFileForAnalysis(index) {
+            document.getElementById('fileSelect').value = index;
+            updateCodeEditor();
+            // Switch to analyze tab
+            document.querySelector('.tab[data-tab="analyze"]').click();
+        }
+
+        // ====================== REVIEW FUNCTIONALITY ======================
+
+        async function reviewCode() {
+            const code = document.getElementById('reviewCodeInput').value.trim();
+            const focus = document.getElementById('reviewFocus').value;
+
+            if (!code) {
+                alert('Please enter code to review.');
+                return;
+            }
+
+            try {
+                showLoading('reviewResults', 'Performing code review...');
+
+                const formData = new FormData();
+                formData.append('code', code);
+                formData.append('language', currentLanguage);
+                formData.append('focus', focus);
+
+                const response = await fetch(`${API_BASE_URL}/api/review`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Review failed: ${response.status}`);
+                }
+
+                const review = await response.json();
+                displayReviewResults(review);
+
+            } catch (error) {
+                showError('reviewResults', `Review failed: ${error.message}`);
+                console.error('Review error:', error);
+            }
+        }
+
+        function displayReviewResults(review) {
+            const resultsDiv = document.getElementById('reviewResults');
+
+            // Extract rating from review text
+            let rating = 'Good';
+            if (review.review.includes('Excellent')) rating = 'Excellent';
+            else if (review.review.includes('Good')) rating = 'Good';
+            else if (review.review.includes('Needs Improvement')) rating = 'Fair';
+            else if (review.review.includes('Poor')) rating = 'Poor';
+
+            resultsDiv.innerHTML = `
+                <div class="rating">
+                    <span class="rating-badge rating-${rating.toLowerCase()}">${rating}</span>
+                    <span>Code Review Rating</span>
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <p><strong>Language:</strong> ${review.language}</p>
+                    <p><strong>Focus:</strong> ${review.focus}</p>
+                    <p><strong>Code Size:</strong> ${review.code_size} characters</p>
+                </div>
+                <div style="background: #f8f9fa; padding: 15px; border-radius: 8px;">
+                    ${formatMarkdown(review.review)}
+                </div>
+            `;
+
+            // Highlight any code blocks
+            resultsDiv.querySelectorAll('pre code').forEach(block => {
+                Prism.highlightElement(block);
+            });
+        }
+
+        // ====================== DOCUMENTATION FUNCTIONALITY ======================
+
+        async function generateDocumentation() {
+            const code = document.getElementById('docCodeInput').value.trim();
+            const style = document.getElementById('docStyle').value;
+
+            if (!code) {
+                alert('Please enter code to document.');
+                return;
+            }
+
+            try {
+                showLoading('docResults', 'Generating documentation...');
+
+                const formData = new FormData();
+                formData.append('code', code);
+                formData.append('language', currentLanguage);
+                formData.append('style', style);
+
+                const response = await fetch(`${API_BASE_URL}/api/document`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Documentation generation failed: ${response.status}`);
+                }
+
+                const docs = await response.json();
+                displayDocumentationResults(docs);
+
+            } catch (error) {
+                showError('docResults', `Documentation generation failed: ${error.message}`);
+                console.error('Documentation error:', error);
+            }
+        }
+
+        function displayDocumentationResults(docs) {
+            const resultsDiv = document.getElementById('docResults');
+
+            resultsDiv.innerHTML = `
+                <div style="margin-bottom: 15px;">
+                    <p><strong>Language:</strong> ${docs.language}</p>
+                    <p><strong>Style:</strong> ${docs.style}</p>
+                </div>
+                <div style="line-height: 1.6;">
+                    ${formatMarkdown(docs.documentation)}
+                </div>
+            `;
+
+            // Highlight any code blocks
+            resultsDiv.querySelectorAll('pre code').forEach(block => {
+                Prism.highlightElement(block);
+            });
+        }
+
+        // ====================== TESTS FUNCTIONALITY ======================
+
+        async function generateTests() {
+            const code = document.getElementById('testCodeInput').value.trim();
+            const framework = document.getElementById('testFramework').value;
+
+            if (!code) {
+                alert('Please enter code to generate tests for.');
+                return;
+            }
+
+            try {
+                showLoading('testResults', 'Generating test cases...');
+
+                const formData = new FormData();
+                formData.append('code', code);
+                formData.append('language', currentLanguage);
+                formData.append('framework', framework);
+
+                const response = await fetch(`${API_BASE_URL}/api/tests`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Test generation failed: ${response.status}`);
+                }
+
+                const tests = await response.json();
+                displayTestResults(tests);
+
+            } catch (error) {
+                showError('testResults', `Test generation failed: ${error.message}`);
+                console.error('Test generation error:', error);
+            }
+        }
+
+        function displayTestResults(tests) {
+            const resultsDiv = document.getElementById('testResults');
+
+            resultsDiv.innerHTML = `
+                <div style="margin-bottom: 15px;">
+                    <p><strong>Language:</strong> ${tests.language}</p>
+                    <p><strong>Framework:</strong> ${tests.framework}</p>
+                </div>
+                <div style="background: #f8f9fa; padding: 15px; border-radius: 8px;">
+                    ${formatMarkdown(tests.tests)}
+                </div>
+            `;
+
+            // Highlight any code blocks
+            resultsDiv.querySelectorAll('pre code').forEach(block => {
+                Prism.highlightElement(block);
+            });
+        }
+
+        // ====================== REFACTOR FUNCTIONALITY ======================
+
+        async function refactorCode() {
+            const code = document.getElementById('refactorCodeInput').value.trim();
+            const goal = document.getElementById('refactorGoal').value;
+
+            if (!code) {
+                alert('Please enter code to refactor.');
+                return;
+            }
+
+            try {
+                showLoading('refactorResults', 'Refactoring code...');
+
+                const formData = new FormData();
+                formData.append('code', code);
+                formData.append('language', currentLanguage);
+                formData.append('goal', goal);
+
+                const response = await fetch(`${API_BASE_URL}/api/refactor`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Refactoring failed: ${response.status}`);
+                }
+
+                const refactored = await response.json();
+                displayRefactorResults(refactored);
+
+            } catch (error) {
+                showError('refactorResults', `Refactoring failed: ${error.message}`);
+                console.error('Refactoring error:', error);
+            }
+        }
+
+        function displayRefactorResults(refactored) {
+            const resultsDiv = document.getElementById('refactorResults');
+
+            resultsDiv.innerHTML = `
+                <div style="margin-bottom: 15px;">
+                    <p><strong>Goal:</strong> ${refactored.goal}</p>
+                </div>
+                <div style="background: #1a1a1a; color: #f8f8f2; padding: 15px; border-radius: 8px; margin-bottom: 15px; font-family: 'Courier New', monospace;">
+                    ${formatMarkdown(refactored.refactored)}
+                </div>
+                <div style="background: #f8f9fa; padding: 15px; border-radius: 8px;">
+                    <h4>Explanation</h4>
+                    ${formatMarkdown(refactored.explanation)}
+                </div>
+            `;
+
+            // Highlight any code blocks
+            resultsDiv.querySelectorAll('pre code').forEach(block => {
+                Prism.highlightElement(block);
+            });
+        }
+
+        // ====================== EXECUTE FUNCTIONALITY ======================
+
+        async function executeCode() {
+            const code = document.getElementById('executeCodeInput').value.trim();
+            const timeout = document.getElementById('executeTimeout').value;
+
+            if (!code) {
+                alert('Please enter code to execute.');
+                return;
+            }
+
+            // Check if it's Python (only supported language for now)
+            if (currentLanguage !== 'python') {
+                alert('Code execution currently only supports Python. Please switch to Python in the language selector.');
+                return;
+            }
+
+            try {
+                showLoading('executeResults', 'Executing code...');
+
+                const formData = new FormData();
+                formData.append('code', code);
+                formData.append('language', 'python');
+                formData.append('timeout', timeout);
+
+                const response = await fetch(`${API_BASE_URL}/api/execute`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Execution failed: ${response.status}`);
+                }
+
+                const result = await response.json();
+                displayExecuteResults(result);
+
+            } catch (error) {
+                showError('executeResults', `Execution failed: ${error.message}`);
+                console.error('Execution error:', error);
+            }
+        }
+
+        function displayExecuteResults(result) {
+            const resultsDiv = document.getElementById('executeResults');
+
+            let outputHTML = '';
+            if (result.success) {
+                outputHTML = `
+                    <div style="color: #48bb78; margin-bottom: 10px;">
+                        <i class="fas fa-check-circle"></i> Execution successful
+                    </div>
+                    <div style="margin-bottom: 10px;">
+                        <strong>Output:</strong>
+                        <pre style="background: #2d2d2d; padding: 10px; border-radius: 5px; margin-top: 5px;">${result.stdout || '(no output)'}</pre>
+                    </div>
+                `;
+            } else {
+                outputHTML = `
+                    <div style="color: #f56565; margin-bottom: 10px;">
+                        <i class="fas fa-times-circle"></i> Execution failed
+                    </div>
+                    <div style="margin-bottom: 10px;">
+                        <strong>Error:</strong>
+                        <pre style="background: #2d2d2d; padding: 10px; border-radius: 5px; margin-top: 5px; color: #f56565;">${result.stderr || result.error || 'Unknown error'}</pre>
+                    </div>
+                `;
+            }
+
+            resultsDiv.innerHTML = outputHTML;
+        }
+
+        // ====================== UTILITY FUNCTIONS ======================
+
+        function addMessage(content, type, isTemp = false) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageId = isTemp ? 'temp-' + Date.now() : '';
+
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}-message`;
+            messageDiv.id = messageId;
+
+            const icon = type === 'user' ? 'fas fa-user' : 'fas fa-robot';
+            const sender = type === 'user' ? 'You' : 'DevMate AI';
+
+            // Convert markdown to HTML
+            const formattedContent = formatMarkdown(content);
+
+            messageDiv.innerHTML = `
+                <div class="message-header">
+                    <i class="${icon}"></i>
+                    <span>${sender}</span>
+                </div>
+                <div class="message-content">${formattedContent}</div>
+            `;
+
+            chatMessages.appendChild(messageDiv);
+            scrollChatToBottom();
+
+            // Highlight code blocks with Prism
+            messageDiv.querySelectorAll('pre code').forEach(block => {
+                Prism.highlightElement(block);
+            });
+
+            return messageId;
+        }
+
+        function updateMessage(messageId, newContent, type) {
+            const messageDiv = document.getElementById(messageId);
+            if (!messageDiv) return;
+
+            const icon = type === 'user' ? 'fas fa-user' : 'fas fa-robot';
+            const sender = type === 'user' ? 'You' : 'DevMate AI';
+            const formattedContent = formatMarkdown(newContent);
+
+            messageDiv.innerHTML = `
+                <div class="message-header">
+                    <i class="${icon}"></i>
+                    <span>${sender}</span>
+                </div>
+                <div class="message-content">${formattedContent}</div>
+            `;
+
+            // Highlight code blocks
+            messageDiv.querySelectorAll('pre code').forEach(block => {
+                Prism.highlightElement(block);
+            });
+
+            scrollChatToBottom();
+        }
+
+        function formatMarkdown(text) {
+            return marked.parse(text);
+        }
+
+        function scrollChatToBottom() {
+            const chatMessages = document.getElementById('chatMessages');
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function showLoading(elementId, message = 'Loading...') {
+            const element = document.getElementById(elementId);
+            if (element) {
+                element.innerHTML = `<p class="loading"><i class="fas fa-spinner"></i> ${message}</p>`;
+            }
+        }
+
+        function showError(elementId, message) {
+            const element = document.getElementById(elementId);
+            if (element) {
+                element.innerHTML = `<div style="color: #f56565; padding: 20px; text-align: center;">
+                    <i class="fas fa-exclamation-triangle"></i><br>
+                    ${message}
+                </div>`;
+            }
+        }
+
+        // Pre-fill some example code for testing
+        window.addEventListener('load', () => {
+            // Example code for testing
+            const exampleCode = `def calculate_factorial(n):
+    """Calculate factorial of a number."""
+    if n < 0:
+        raise ValueError("Factorial is not defined for negative numbers")
+    if n == 0:
+        return 1
+    result = 1
+    for i in range(1, n + 1):
+        result *= i
+    return result
+
+def fibonacci(n):
+    """Generate Fibonacci sequence up to n."""
+    if n <= 0:
+        return []
+    elif n == 1:
+        return [0]
+    elif n == 2:
+        return [0, 1]
+
+    sequence = [0, 1]
+    for i in range(2, n):
+        sequence.append(sequence[i-1] + sequence[i-2])
+    return sequence`;
+
+            // Set example code in various inputs
+            document.getElementById('reviewCodeInput').value = exampleCode;
+            document.getElementById('docCodeInput').value = exampleCode;
+            document.getElementById('testCodeInput').value = exampleCode;
+            document.getElementById('refactorCodeInput').value = exampleCode;
+            document.getElementById('executeCodeInput').value = 'print("Hello, DevMate!")\nprint(f"2 + 2 = {2+2}")';
+
+            // Check connection every 30 seconds
+            setInterval(checkConnection, 30000);
+        });
+    </script>
+</body>
+</html>
